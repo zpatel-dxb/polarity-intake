@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Polarity footage intake</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#141517;--panel:#1B1D20;--panel2:#24272B;--ink:#F2F3F1;--muted:#9A9FA6;--line:#30343A;--real:#FF4D2E;--ai:#3A3AF4;--ai-text:#9C9CFF;--wait:#F2B544;--ok:#5FD08F;--done:#7C828A;
+  --display:"Unbounded",system-ui,sans-serif;--body:"Instrument Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body)}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+a{color:inherit}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}[hidden]{display:none!important}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;width:100%;min-width:0}
+textarea{min-height:84px;resize:vertical}
+.mono{font:500 11px/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 72px;display:flex;flex-direction:column;gap:18px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:14px}
+.mark{display:flex;gap:3px}.mark i{display:block;width:11px;height:28px}.mark i:first-child{background:var(--real)}.mark i:last-child{background:var(--ai)}
+.brand b{font:700 15px/1.2 var(--display);display:block}
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;display:flex;flex-wrap:wrap;gap:18px 28px;align-items:end;justify-content:space-between}
+.hero h1{font:900 clamp(24px,4vw,42px)/1.05 var(--display);letter-spacing:-.02em;margin:8px 0 10px;text-wrap:balance}
+.hero p{margin:0;color:var(--muted);max-width:56ch}
+.btn{background:var(--ink);color:var(--bg);border-radius:999px;padding:11px 20px;font-weight:600;text-align:center}
+.btn.ghost{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}.btn.sm{padding:6px 13px;font-size:13px}.btn:disabled{opacity:.5;cursor:default}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px}
+.ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:14px}
+.ph h2{font:700 18px/1.2 var(--display);margin:0}
+.filters{display:flex;flex-wrap:wrap;gap:8px}.filters select,.filters input{width:auto;max-width:100%;padding:7px 10px;font-size:13.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--bg);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;width:100%;border:1px solid transparent}
+.card:hover{border-color:var(--line)}.card.ready{border-color:color-mix(in srgb,var(--ok) 50%,transparent)}
+.card .t{font-weight:600;line-height:1.3;overflow-wrap:anywhere}.card .sub{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.pill{border-radius:999px;padding:3px 10px;font-weight:600;font-size:12px;white-space:nowrap;background:color-mix(in srgb,var(--c,var(--muted)) 20%,transparent);color:var(--c,var(--muted))}
+.pill.none{background:none;box-shadow:inset 0 0 0 1px var(--line)}
+.p-asked{--c:var(--wait)}.p-granted,.p-not_needed,.has{--c:var(--ok)}.p-refused{--c:var(--done)}
+.l-real{--c:var(--real)}.l-ai{--c:var(--ai-text)}
+.l-both{background:linear-gradient(90deg,color-mix(in srgb,var(--real) 24%,transparent) 50%,color-mix(in srgb,var(--ai) 38%,transparent) 50%);color:var(--ink)}
+.empty,.note{color:var(--muted);font-size:13.5px;margin:0}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:5}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--panel);border-left:1px solid var(--line);z-index:6;display:flex;flex-direction:column}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.dh h2{font:700 16px/1.2 var(--display);margin:0}
+.db{padding:18px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:16px}
+.df{padding:14px 18px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.err{color:var(--wait);font-size:13px;flex-basis:100%}
+.x{border:1px solid var(--line);border-radius:999px;width:36px;height:36px;text-align:center}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);min-width:0}.form .full{grid-column:1/-1}
+.files{display:flex;flex-direction:column;gap:12px;background:var(--bg);border-radius:12px;padding:12px}
+.files .r{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.bar{height:6px;border-radius:999px;background:var(--panel2);overflow:hidden;flex-basis:100%}.bar i{display:block;height:100%;width:0;background:var(--ok)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 18px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:640px){.form{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i></span><div><span class="mono">Polarity · team only</span><b>Footage intake</b></div></div>
+    <span class="note" id="used"></span>
+  </header>
+  <section class="hero">
+    <div><span class="mono">Our finished work, in one place</span><h1 id="hero-h">Loading.</h1>
+      <p id="hero-p">Add each finished piece: what it is, who it was for, the full video, a label and the client's permission. Do not share this link outside the team.</p></div>
+    <button class="btn" id="add" hidden>Add a piece</button>
+  </section>
+  <section class="panel" id="lib" hidden>
+    <div class="ph"><h2>Library</h2>
+      <div class="filters"><input id="q" type="search" placeholder="Search title or client" aria-label="Search"><select id="fi" aria-label="Industry"></select></div></div>
+    <div class="grid" id="grid"></div>
+  </section>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Piece">
+  <div class="dh"><h2 id="d-title"></h2><button class="x" id="d-close" aria-label="Close">✕</button></div>
+  <div class="db" id="d-body"></div>
+  <div class="df" id="d-foot"></div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+var BASE="https://ailbjtynpiaafctsvpvq.supabase.co",API=BASE+"/functions/v1/intake",PUB="sb_publishable_OH490RA3jgvyfoSKYBwM_g_WKeTxEaz",BUCKET="polarity-work";
+var IND=["Cars","Fashion","Watches","Food and restaurants","Real estate","Personal branding","Other"];
+var KINDS=["Reel","Video ad","Brand film","Photography","Other"],LABELS=["Real","AI-made","Real + AI"];
+var PN={not_asked:"Permission not asked",asked:"Asked, waiting",granted:"Permission granted",refused:"Refused",not_needed:"Permission not needed"};
+var MAX={master:5*1024*1024*1024,preview:200*1024*1024,form:25*1024*1024};
+var EXT={mp4:"video/mp4",mov:"video/quicktime",webm:"video/webm",m4v:"video/x-m4v",mkv:"video/x-matroska",avi:"video/x-msvideo",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",pdf:"application/pdf"};
+var key="",pieces=[],used=0,cur=null,busy=false,uploading=0,fInd="",fQ="";
+var $=function(id){return document.getElementById(id)};
+function el(tag,attrs,kids){var n=document.createElement(tag);
+  if(attrs)for(var k in attrs){if(attrs[k]==null)continue;if(k==="text")n.textContent=attrs[k];else if(k==="cls")n.className=attrs[k];else n.setAttribute(k,attrs[k])}
+  (kids||[]).forEach(function(c){if(c)n.appendChild(c)});return n}
+function toast(t){var x=$("toast");x.textContent=t;x.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(function(){x.classList.remove("on")},3000)}
+function size(n){if(!n)return "0 MB";return n>=1073741824?(n/1073741824).toFixed(1)+" GB":Math.max(1,Math.round(n/1048576))+" MB"}
+function api(action,body){body=body||{};body.key=key;body.action=action;
+  return fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok||j.error)throw new Error(j.error||"That did not work.");return j})})}
+function ready(p){return LABELS.indexOf(p.label)>=0&&(p.perm==="granted"||p.perm==="not_needed")}
+function lcls(l){return l==="Real"?"l-real":l==="AI-made"?"l-ai":l==="Real + AI"?"l-both":"none"}
+function sel(opts,val,blank){var s=el("select");if(blank!=null)s.appendChild(el("option",{value:"",text:blank}));
+  opts.forEach(function(o){var v=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o,op=el("option",{value:v,text:t});if(v===val)op.selected=true;s.appendChild(op)});return s}
+function fld(label,input,full){return el("label",{cls:full?"full":null},[el("span",{text:label}),input])}
+function inp(type,val,ph){var i=el(type==="area"?"textarea":"input",{placeholder:ph||null});if(type!=="area")i.type=type;i.value=val||"";return i}
+
+function render(){
+  var n=pieces.length,r=pieces.filter(ready).length;
+  $("hero-h").textContent=n?r+" of "+n+(n===1?" piece is":" pieces are")+" ready to show.":"Nothing added yet.";
+  $("used").textContent="Storage used: "+size(used);
+  var fi=$("fi");if(!fi.options.length){fi.appendChild(el("option",{value:"",text:"All industries"}));IND.forEach(function(x){fi.appendChild(el("option",{value:x,text:x}))})}
+  var q=fQ.toLowerCase(),list=pieces.filter(function(p){return(!fInd||p.industry===fInd)&&(!q||(p.title+" "+p.client).toLowerCase().indexOf(q)>=0)});
+  var g=$("grid");g.textContent="";
+  if(!list.length){g.appendChild(el("p",{cls:"empty",text:n?"Nothing matches.":"Press \"Add a piece\" to start."}));return}
+  list.forEach(function(p){
+    var b=el("button",{cls:"card"+(ready(p)?" ready":"")},[el("span",{cls:"mono",text:p.industry+" · "+p.kind}),el("span",{cls:"t",text:p.title}),
+      el("span",{cls:"sub",text:[p.client,p.made].filter(Boolean).join(" · ")||"Client not entered"}),
+      el("span",{cls:"pills"},[el("span",{cls:"pill "+(p.master_path?"has":"none"),text:p.master_path?"Video in":p.drive?"Drive link":"No video"}),
+        el("span",{cls:"pill "+lcls(p.label),text:p.label||"No label"}),el("span",{cls:"pill p-"+p.perm,text:PN[p.perm]||p.perm})])]);
+    b.addEventListener("click",function(){openPiece(p.id)});g.appendChild(b)});
+}
+function load(){return api("list").then(function(j){pieces=j.pieces||[];used=j.used||0;render()})}
+function put(p){var i=-1;pieces.forEach(function(x,n){if(x.id===p.id)i=n});if(i>=0)pieces[i]=p;else pieces.unshift(p);render()}
+
+function closeDrawer(){if(uploading){toast("An upload is still running. Wait for it to finish.");return}cur=null;$("drawer").hidden=true;$("scrim").hidden=true}
+function reqText(p){return "Hello"+(p.contact?" "+p.contact:"")+",\n\nWe made \""+p.title+"\" for "+(p.client||"you")+(p.made?" in "+p.made:"")+". We are opening our own studio, Polarity, and would like to show this piece on our website and social pages as an example of our work.\n\nCould you reply to confirm that this is fine, and whether we may mention "+(p.client||"your name")+" beside it? We can send a one-page permission form to sign. If you would rather we did not show it, tell us and we will leave it out.\n\nThank you."}
+function openPiece(id){
+  var p=id?pieces.filter(function(x){return x.id===id})[0]:null,d=p||{industry:fInd||IND[0],kind:"Reel",perm:"not_asked",label:""};
+  cur=id||"new";$("d-title").textContent=p?"Edit piece":"Add a piece";$("drawer").hidden=false;$("scrim").hidden=false;
+  var f={title:inp("text",d.title,"What the piece is"),industry:sel(IND,d.industry),kind:sel(KINDS,d.kind),client:inp("text",d.client,"Who it was made for"),contact:inp("text",d.contact,"Person to ask"),
+    made:inp("month",d.made),drive:inp("url",d.drive,"https://drive.google.com/…"),label:sel(LABELS,d.label,"Not set"),
+    perm:sel([["not_asked","Not asked"],["asked","Asked, waiting"],["granted","Granted"],["refused","Refused"],["not_needed","Not needed"]],d.perm),
+    asked_at:inp("date",d.asked_at),show_name:sel([["yes","Yes"],["no","No"]],d.show_name===true?"yes":d.show_name===false?"no":"","Not decided"),note:inp("area",d.note,"Anything agreed, limits on use, who said yes")};
+  var body=$("d-body");body.textContent="";
+  body.appendChild(el("div",{cls:"form"},[fld("Title",f.title,true),fld("Industry",f.industry),fld("Kind",f.kind),fld("Client",f.client),fld("Contact at the client",f.contact),fld("Made (month)",f.made),
+    fld("Label: was AI used?",f.label),fld("Drive link, if the video is not uploaded here",f.drive,true),fld("Client's permission",f.perm),fld("Date asked",f.asked_at),fld("May we show the client's name",f.show_name),fld("Notes",f.note,true)]));
+  if(p){var files=el("div",{cls:"files"});
+    fileRow(files,p,"master","Full video","video/*","The finished piece, up to 5 GB. A dropped connection resumes.");
+    fileRow(files,p,"preview","Preview clip or still","video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp","A short clip or a still, up to 200 MB.");
+    fileRow(files,p,"form","Signed permission","application/pdf,image/jpeg,image/png","PDF or photo of the signed form, or a screenshot of the written yes.");
+    body.appendChild(files);
+    var rq=inp("area",reqText(p));rq.readOnly=true;rq.style.minHeight="150px";body.appendChild(fld("Message to send the client",rq,true));
+  }else body.appendChild(el("p",{cls:"note",text:"Save first, then upload the video and the signed permission."}));
+  var foot=$("d-foot");foot.textContent="";var save=el("button",{cls:"btn",text:p?"Save":"Save and add files"});foot.appendChild(save);
+  function err(t){var o=foot.querySelector(".err");if(o)o.remove();foot.appendChild(el("div",{cls:"err",role:"alert",text:t}))}
+  save.addEventListener("click",function(){
+    if(busy)return;var title=f.title.value.trim();if(!title){err("Give the piece a title.");return}
+    var o={title:title,industry:f.industry.value,kind:f.kind.value,client:f.client.value,contact:f.contact.value,made:f.made.value,drive:f.drive.value.trim(),label:f.label.value,perm:f.perm.value,asked_at:f.asked_at.value,show_name:f.show_name.value==="yes"?true:f.show_name.value==="no"?false:null,note:f.note.value};
+    if(o.perm==="asked"&&!o.asked_at)o.asked_at=new Date().toISOString().slice(0,10);
+    busy=true;save.disabled=true;
+    (p?api("update",{id:p.id,piece:o}):api("add",{piece:o})).then(function(j){busy=false;put(j.piece);toast("Saved.");if(p)closeDrawer();else openPiece(j.piece.id)},function(e){busy=false;save.disabled=false;err(e.message)})});
+}
+function fileRow(box,p,slot,title,accept,hint){
+  var has=!!p[slot+"_path"],row=el("div",{cls:"r"});
+  var info=el("p",{cls:"note",text:has?"Uploaded, "+size(p[slot+"_bytes"])+".":hint});
+  row.appendChild(el("div",{style:"flex:1;min-width:180px"},[el("b",{text:title}),info]));
+  var right=el("div",{style:"display:flex;gap:8px;flex-wrap:wrap"});
+  if(has){var v=el("button",{cls:"btn ghost sm",text:"Open"});v.addEventListener("click",function(){var w=window.open("about:blank","_blank");api("view",{path:p[slot+"_path"]}).then(function(j){if(w)w.location=j.url;else location.href=j.url},function(e){if(w)w.close();toast(e.message)})});right.appendChild(v)}
+  var fi=el("input",{type:"file",accept:accept,hidden:""}),b=el("button",{cls:"btn sm",text:has?"Replace":"Upload"}),bar=el("div",{cls:"bar",hidden:""},[el("i")]);
+  b.addEventListener("click",function(){fi.click()});
+  fi.addEventListener("change",function(){var file=fi.files&&fi.files[0];if(!file)return;
+    var type=file.type||EXT[(file.name.split(".").pop()||"").toLowerCase()]||"";
+    if(file.size>MAX[slot]){toast("That file is over "+size(MAX[slot])+".");return}
+    b.disabled=true;bar.hidden=false;uploading++;
+    function fail(m){uploading--;b.disabled=false;b.textContent=has?"Replace":"Upload";bar.hidden=true;info.textContent=m;toast(m)}
+    api("sign",{id:p.id,slot:slot,type:type,name:file.name}).then(function(s){
+      var up=new tus.Upload(file,{endpoint:BASE+"/storage/v1/upload/resumable",retryDelays:[0,3000,5000,10000,20000,30000],
+        headers:{"x-signature":s.token,apikey:PUB},uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,chunkSize:6*1024*1024,
+        metadata:{bucketName:BUCKET,objectName:s.path,contentType:type,cacheControl:"3600"},
+        onError:function(e){fail("The upload failed: "+(e&&e.message?String(e.message).slice(0,160):"unknown error"))},
+        onProgress:function(a,t){var pc=t?Math.round(a/t*100):0;bar.firstChild.style.width=pc+"%";b.textContent=pc+"%";info.textContent=size(a)+" of "+size(t)},
+        onSuccess:function(){api("attach",{id:p.id,slot:slot,path:s.path,type:type,bytes:file.size}).then(function(j){uploading--;put(j.piece);used+=file.size;toast(title+" uploaded.");if(cur===p.id)openPiece(p.id)},function(e){fail(e.message)})}});
+      up.start()},function(e){fail(e.message)})});
+  right.appendChild(fi);right.appendChild(b);row.appendChild(right);row.appendChild(bar);box.appendChild(row);
+}
+
+$("add").addEventListener("click",function(){openPiece(null)});
+$("d-close").addEventListener("click",closeDrawer);$("scrim").addEventListener("click",closeDrawer);
+$("q").addEventListener("input",function(){fQ=this.value;render()});$("fi").addEventListener("change",function(){fInd=this.value;render()});
+window.addEventListener("beforeunload",function(e){if(uploading){e.preventDefault();e.returnValue=""}});
+
+key=decodeURIComponent(location.hash.replace(/^#/,""));
+try{if(key)localStorage.setItem("polarity-intake-key",key);else key=localStorage.getItem("polarity-intake-key")||""}catch(e){}
+if(!key){$("hero-h").textContent="This page needs the team link.";$("hero-p").textContent="Open it from the full link you were sent."}
+else load().then(function(){$("add").hidden=false;$("lib").hidden=false},function(e){$("hero-h").textContent="This link did not open the library.";$("hero-p").textContent=e.message});
+})();
+</script>
+</body>
+</html>
