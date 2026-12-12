@@ -172,7 +172,7 @@ function fileRow(box,p,slot,title,accept,hint){
     b.disabled=true;bar.hidden=false;uploading++;
     function fail(m){uploading--;b.disabled=false;b.textContent=has?"Replace":"Upload";bar.hidden=true;info.textContent=m;toast(m)}
     api("sign",{id:p.id,slot:slot,type:type,name:file.name}).then(function(s){
-      var up=new tus.Upload(file,{endpoint:BASE+"/storage/v1/upload/resumable",retryDelays:[0,3000,5000,10000,20000,30000],
+      var up=new tus.Upload(file,{endpoint:"https://ailbjtynpiaafctsvpvq.storage.supabase.co/storage/v1/upload/resumable/sign",retryDelays:[0,3000,5000,10000,20000,30000],
         headers:{"x-signature":s.token,apikey:PUB},uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,chunkSize:6*1024*1024,
         metadata:{bucketName:BUCKET,objectName:s.path,contentType:type,cacheControl:"3600"},
         onError:function(e){fail("The upload failed: "+(e&&e.message?String(e.message).slice(0,160):"unknown error"))},
