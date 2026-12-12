@@ -151,6 +151,10 @@ function openPiece(id){
   }else body.appendChild(el("p",{cls:"note",text:"Save first, then upload the video and the signed permission."}));
   var foot=$("d-foot");foot.textContent="";var save=el("button",{cls:"btn",text:p?"Save":"Save and add files"});foot.appendChild(save);
   function err(t){var o=foot.querySelector(".err");if(o)o.remove();foot.appendChild(el("div",{cls:"err",role:"alert",text:t}))}
+  if(p){var del=el("button",{cls:"btn ghost",text:"Delete"});foot.appendChild(del);
+    del.addEventListener("click",function(){if(del.dataset.sure!=="1"){del.dataset.sure="1";del.textContent="Delete the piece and its files for good?";return}
+      if(busy||uploading)return;busy=true;del.disabled=true;
+      api("remove",{id:p.id}).then(function(){busy=false;pieces=pieces.filter(function(x){return x.id!==p.id});closeDrawer();toast("Deleted.");load()},function(e){busy=false;del.disabled=false;err(e.message)})})}
   save.addEventListener("click",function(){
     if(busy)return;var title=f.title.value.trim();if(!title){err("Give the piece a title.");return}
     var o={title:title,industry:f.industry.value,kind:f.kind.value,client:f.client.value,contact:f.contact.value,made:f.made.value,drive:f.drive.value.trim(),label:f.label.value,perm:f.perm.value,asked_at:f.asked_at.value,show_name:f.show_name.value==="yes"?true:f.show_name.value==="no"?false:null,note:f.note.value};
