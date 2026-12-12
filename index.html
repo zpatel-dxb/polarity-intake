@@ -124,7 +124,7 @@ function render(){
     var b=el("button",{cls:"card"+(ready(p)?" ready":"")},[el("span",{cls:"mono",text:p.industry+" · "+p.kind}),el("span",{cls:"t",text:p.title}),
       el("span",{cls:"sub",text:[p.client,p.made].filter(Boolean).join(" · ")||"Client not entered"}),
       el("span",{cls:"pills"},[el("span",{cls:"pill "+(p.master_path?"has":"none"),text:p.master_path?"Video in":p.drive?"Drive link":"No video"}),
-        el("span",{cls:"pill "+lcls(p.label),text:p.label||"No label"}),el("span",{cls:"pill p-"+p.perm,text:PN[p.perm]||p.perm})])]);
+        el("span",{cls:"pill "+lcls(p.label),text:p.label||"No label"}),el("span",{cls:"pill p-"+p.perm,text:PN[p.perm]||p.perm}),p.show_on_site?el("span",{cls:"pill has",text:"On website"}):null])]);
     b.addEventListener("click",function(){openPiece(p.id)});g.appendChild(b)});
 }
 function load(){return api("list").then(function(j){pieces=j.pieces||[];used=j.used||0;render()})}
@@ -138,13 +138,19 @@ function openPiece(id){
   var f={title:inp("text",d.title,"What the piece is"),industry:sel(IND,d.industry),kind:sel(KINDS,d.kind),client:inp("text",d.client,"Who it was made for"),contact:inp("text",d.contact,"Person to ask"),
     made:inp("month",d.made),drive:inp("url",d.drive,"https://drive.google.com/…"),label:sel(LABELS,d.label,"Not set"),
     perm:sel([["not_asked","Not asked"],["asked","Asked, waiting"],["granted","Granted"],["refused","Refused"],["not_needed","Not needed"]],d.perm),
-    asked_at:inp("date",d.asked_at),show_name:sel([["yes","Yes"],["no","No"]],d.show_name===true?"yes":d.show_name===false?"no":"","Not decided"),note:inp("area",d.note,"Anything agreed, limits on use, who said yes")};
+    asked_at:inp("date",d.asked_at),site:el("input",{type:"checkbox"}),show_name:sel([["yes","Yes"],["no","No"]],d.show_name===true?"yes":d.show_name===false?"no":"","Not decided"),note:inp("area",d.note,"Anything agreed, limits on use, who said yes")};
   var body=$("d-body");body.textContent="";
   body.appendChild(el("div",{cls:"form"},[fld("Title",f.title,true),fld("Industry",f.industry),fld("Kind",f.kind),fld("Client",f.client),fld("Contact at the client",f.contact),fld("Made (month)",f.made),
     fld("Label: was AI used?",f.label),fld("Drive link, if the video is not uploaded here",f.drive,true),fld("Client's permission",f.perm),fld("Date asked",f.asked_at),fld("May we show the client's name",f.show_name),fld("Notes",f.note,true)]));
+  var can=!!p&&!!p.preview_path;f.site.checked=!!d.show_on_site;f.site.style.cssText="width:18px;height:18px;flex:none;margin-top:3px;accent-color:#5FD08F";
+  var siteNote=el("small",{cls:"note"});
+  function siteState(){var ok=can&&LABELS.indexOf(f.label.value)>=0&&(f.perm.value==="granted"||f.perm.value==="not_needed");f.site.disabled=!ok;if(!ok)f.site.checked=false;
+    siteNote.textContent=ok?"Ticked pieces appear in the public list the website reads: title, industry, label, the preview, and the client's name only if allowed above.":"Needs a label, the client's permission and a preview first."}
+  f.label.addEventListener("change",siteState);f.perm.addEventListener("change",siteState);siteState();
+  body.appendChild(el("label",{style:"display:flex;gap:10px;align-items:flex-start;background:var(--bg);border-radius:12px;padding:12px;cursor:pointer"},[f.site,el("span",null,[el("b",{text:"Show on website"}),el("br"),siteNote])]));
   if(p){var files=el("div",{cls:"files"});
     fileRow(files,p,"master","Full video","video/*","The finished piece, up to 5 GB. A dropped connection resumes.");
-    fileRow(files,p,"preview","Preview clip or still","video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp","A short clip or a still, up to 200 MB.");
+    fileRow(files,p,"preview","Preview clip or still","video/mp4,video/webm,video/quicktime,image/jpeg,image/png,image/webp","What the website shows. Best: a web copy, 1080 wide, H.264, under 30 MB. Up to 200 MB.");
     fileRow(files,p,"form","Signed permission","application/pdf,image/jpeg,image/png","PDF or photo of the signed form, or a screenshot of the written yes.");
     body.appendChild(files);
     var rq=inp("area",reqText(p));rq.readOnly=true;rq.style.minHeight="150px";body.appendChild(fld("Message to send the client",rq,true));
@@ -157,7 +163,7 @@ function openPiece(id){
       api("remove",{id:p.id}).then(function(){busy=false;pieces=pieces.filter(function(x){return x.id!==p.id});closeDrawer();toast("Deleted.");load()},function(e){busy=false;del.disabled=false;err(e.message)})})}
   save.addEventListener("click",function(){
     if(busy)return;var title=f.title.value.trim();if(!title){err("Give the piece a title.");return}
-    var o={title:title,industry:f.industry.value,kind:f.kind.value,client:f.client.value,contact:f.contact.value,made:f.made.value,drive:f.drive.value.trim(),label:f.label.value,perm:f.perm.value,asked_at:f.asked_at.value,show_name:f.show_name.value==="yes"?true:f.show_name.value==="no"?false:null,note:f.note.value};
+    var o={title:title,industry:f.industry.value,kind:f.kind.value,client:f.client.value,contact:f.contact.value,made:f.made.value,drive:f.drive.value.trim(),label:f.label.value,perm:f.perm.value,asked_at:f.asked_at.value,show_name:f.show_name.value==="yes"?true:f.show_name.value==="no"?false:null,note:f.note.value,show_on_site:f.site.checked};
     if(o.perm==="asked"&&!o.asked_at)o.asked_at=new Date().toISOString().slice(0,10);
     busy=true;save.disabled=true;
     (p?api("update",{id:p.id,piece:o}):api("add",{piece:o})).then(function(j){busy=false;put(j.piece);toast("Saved.");if(p)closeDrawer();else openPiece(j.piece.id)},function(e){busy=false;save.disabled=false;err(e.message)})});
