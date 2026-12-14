@@ -43,6 +43,14 @@ textarea{min-height:84px;resize:vertical}
 .p-asked{--c:var(--wait)}.p-granted,.p-not_needed,.has{--c:var(--ok)}.p-refused{--c:var(--done)}
 .l-real{--c:var(--real)}.l-ai{--c:var(--ai-text)}
 .l-both{background:linear-gradient(90deg,color-mix(in srgb,var(--real) 24%,transparent) 50%,color-mix(in srgb,var(--ai) 38%,transparent) 50%);color:var(--ink)}
+.card{position:relative;cursor:pointer}.card .t{padding-right:34px}
+.star{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:17px;line-height:1;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+.star[aria-pressed="true"]{color:var(--bg);background:var(--wait);box-shadow:none}
+.watch{align-self:flex-start;border-radius:999px;padding:4px 12px;font-weight:600;font-size:12.5px;box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+.watch:hover,.star:hover{background:var(--panel2)}.star[aria-pressed="true"]:hover{background:var(--wait)}
+.player{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+.player video{max-width:100%;max-height:78vh;border-radius:12px;background:#000}
+.player .bar2{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
 .empty,.note{color:var(--muted);font-size:13.5px;margin:0}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:5}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--panel);border-left:1px solid var(--line);z-index:6;display:flex;flex-direction:column}
@@ -76,7 +84,7 @@ textarea{min-height:84px;resize:vertical}
   </section>
   <section class="panel" id="lib" hidden>
     <div class="ph"><h2>Library</h2>
-      <div class="filters"><input id="q" type="search" placeholder="Search title or client" aria-label="Search"><select id="fi" aria-label="Industry"></select></div></div>
+      <div class="filters"><input id="q" type="search" placeholder="Search title or client" aria-label="Search"><select id="fi" aria-label="Industry"></select><select id="fs" aria-label="Shortlist"><option value="">All pieces</option><option value="yes">Shortlist only</option><option value="no">Not shortlisted</option></select></div></div>
     <div class="grid" id="grid"></div>
   </section>
 </div>
@@ -86,6 +94,7 @@ textarea{min-height:84px;resize:vertical}
   <div class="db" id="d-body"></div>
   <div class="df" id="d-foot"></div>
 </aside>
+<div class="player" id="player" hidden><video id="pv" controls playsinline></video><div class="bar2"><b id="pt"></b><button class="btn sm" id="pstar"></button><button class="btn ghost sm" id="pnext">Next</button><button class="btn ghost sm" id="pclose">Close</button></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 (function(){
@@ -96,7 +105,7 @@ var KINDS=["Reel","Video ad","Brand film","Photography","Other"],LABELS=["Real",
 var PN={not_asked:"Permission not asked",asked:"Asked, waiting",granted:"Permission granted",refused:"Refused",not_needed:"Permission not needed"};
 var MAX={master:5*1024*1024*1024,preview:200*1024*1024,form:25*1024*1024};
 var EXT={mp4:"video/mp4",mov:"video/quicktime",webm:"video/webm",m4v:"video/x-m4v",mkv:"video/x-matroska",avi:"video/x-msvideo",jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",pdf:"application/pdf"};
-var key="",pieces=[],used=0,cur=null,busy=false,uploading=0,fInd="",fQ="";
+var key="",pieces=[],used=0,cur=null,busy=false,uploading=0,fInd="",fQ="",fShort="",shown=[],playing=null;
 var $=function(id){return document.getElementById(id)};
 function el(tag,attrs,kids){var n=document.createElement(tag);
   if(attrs)for(var k in attrs){if(attrs[k]==null)continue;if(k==="text")n.textContent=attrs[k];else if(k==="cls")n.className=attrs[k];else n.setAttribute(k,attrs[k])}
@@ -114,19 +123,31 @@ function inp(type,val,ph){var i=el(type==="area"?"textarea":"input",{placeholder
 
 function render(){
   var n=pieces.length,r=pieces.filter(ready).length;
+  var sl=pieces.filter(function(p){return p.shortlist}).length;
   $("hero-h").textContent=n?r+" of "+n+(n===1?" piece is":" pieces are")+" ready to show.":"Nothing added yet.";
+  $("hero-p").textContent=n?sl+" on the shortlist. Watch each piece and press the star on the ones worth showing; then complete those first: client, label, permission and a preview. Do not share this link outside the team.":$("hero-p").textContent;
   $("used").textContent="Storage used: "+size(used);
   var fi=$("fi");if(!fi.options.length){fi.appendChild(el("option",{value:"",text:"All industries"}));IND.forEach(function(x){fi.appendChild(el("option",{value:x,text:x}))})}
-  var q=fQ.toLowerCase(),list=pieces.filter(function(p){return(!fInd||p.industry===fInd)&&(!q||(p.title+" "+p.client).toLowerCase().indexOf(q)>=0)});
+  var q=fQ.toLowerCase(),list=pieces.filter(function(p){return(!fInd||p.industry===fInd)&&(!fShort||(fShort==="yes")===!!p.shortlist)&&(!q||(p.title+" "+p.client).toLowerCase().indexOf(q)>=0)});shown=list;
   var g=$("grid");g.textContent="";
   if(!list.length){g.appendChild(el("p",{cls:"empty",text:n?"Nothing matches.":"Press \"Add a piece\" to start."}));return}
   list.forEach(function(p){
-    var b=el("button",{cls:"card"+(ready(p)?" ready":"")},[el("span",{cls:"mono",text:p.industry+" · "+p.kind}),el("span",{cls:"t",text:p.title}),
+    var star=el("span",{cls:"star",role:"button",tabindex:"0","aria-pressed":String(!!p.shortlist),"aria-label":"Shortlist "+p.title,text:p.shortlist?"★":"☆"});
+    star.addEventListener("click",function(e){e.stopPropagation();toggleStar(p)});
+    var watch=p.master_path?el("span",{cls:"watch",role:"button",tabindex:"0",text:"▶ Watch"}):null;
+    if(watch)watch.addEventListener("click",function(e){e.stopPropagation();play(p)});
+    var b=el("div",{cls:"card"+(ready(p)?" ready":""),role:"button",tabindex:"0"},[star,el("span",{cls:"mono",text:p.industry+" · "+p.kind}),el("span",{cls:"t",text:p.title}),watch,
       el("span",{cls:"sub",text:[p.client,p.made].filter(Boolean).join(" · ")||"Client not entered"}),
       el("span",{cls:"pills"},[el("span",{cls:"pill "+(p.master_path?"has":"none"),text:p.master_path?"Video in":p.drive?"Drive link":"No video"}),
         el("span",{cls:"pill "+lcls(p.label),text:p.label||"No label"}),el("span",{cls:"pill p-"+p.perm,text:PN[p.perm]||p.perm}),p.show_on_site?el("span",{cls:"pill has",text:"On website"}):null])]);
     b.addEventListener("click",function(){openPiece(p.id)});g.appendChild(b)});
 }
+function toggleStar(p){var v=!p.shortlist;return api("update",{id:p.id,piece:{shortlist:v}}).then(function(j){put(j.piece);if(playing===p.id)playerBar(j.piece);toast(v?"Added to the shortlist.":"Taken off the shortlist.")},function(e){toast(e.message)})}
+function playerBar(p){$("pt").textContent=p.title;$("pstar").textContent=p.shortlist?"★ On the shortlist":"☆ Add to shortlist"}
+function play(p){playing=p.id;playerBar(p);$("player").hidden=false;var v=$("pv");v.removeAttribute("src");v.load();
+  api("view",{path:p.master_path}).then(function(j){if(playing!==p.id)return;v.src=j.url;var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})},function(e){toast(e.message)})}
+function stop(){playing=null;var v=$("pv");v.pause();v.removeAttribute("src");v.load();$("player").hidden=true}
+function next(){var l=shown.filter(function(x){return x.master_path}),i=-1;l.forEach(function(x,n){if(x.id===playing)i=n});if(l.length)play(l[(i+1)%l.length])}
 function load(){return api("list").then(function(j){pieces=j.pieces||[];used=j.used||0;render()})}
 function put(p){var i=-1;pieces.forEach(function(x,n){if(x.id===p.id)i=n});if(i>=0)pieces[i]=p;else pieces.unshift(p);render()}
 
@@ -194,6 +215,11 @@ function fileRow(box,p,slot,title,accept,hint){
 
 $("add").addEventListener("click",function(){openPiece(null)});
 $("d-close").addEventListener("click",closeDrawer);$("scrim").addEventListener("click",closeDrawer);
+$("fs").addEventListener("change",function(){fShort=this.value;render()});
+$("pclose").addEventListener("click",stop);$("pnext").addEventListener("click",next);
+$("pstar").addEventListener("click",function(){var p=pieces.filter(function(x){return x.id===playing})[0];if(p)toggleStar(p)});
+$("player").addEventListener("click",function(e){if(e.target===this)stop()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&playing)stop();else if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.getAttribute&&e.target.getAttribute("role")==="button"){e.preventDefault();e.target.click()}});
 $("q").addEventListener("input",function(){fQ=this.value;render()});$("fi").addEventListener("change",function(){fInd=this.value;render()});
 window.addEventListener("beforeunload",function(e){if(uploading){e.preventDefault();e.returnValue=""}});
 
